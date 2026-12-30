@@ -1,5 +1,3 @@
-import IndelviElements
-
 /// How often a person shows a behavior, from the lowest rating to the highest.
 ///
 /// The raw value is the code of the rating in JSON and in storage. A rating that is missing or unknown is not the same as
@@ -27,17 +25,6 @@ extension BehaviorFrequency: Codable {
     ///
     /// The error does not contain the code, which can be personal.
     public init(from decoder: any Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        guard let rating = container.wholeNumber().flatMap(Self.init(rawValue:)) else {
-            let problem = "Expected the code of a behavior frequency."
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: problem)
-        }
-        self = rating
-    }
-
-    /// Writes the code of the rating.
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.singleValueContainer()
-        try container.encode(rawValue)
+        self = try readRating(from: decoder)
     }
 }

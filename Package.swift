@@ -25,10 +25,15 @@ let package = Package(
     targets: [
         .target(name: "IndelviElements", swiftSettings: settings),
         .target(name: "IndelviObservations", dependencies: ["IndelviElements"], swiftSettings: settings),
-        .testTarget(name: "IndelviElementsTests", dependencies: ["IndelviElements"], swiftSettings: settings),
+        .target(name: "SharedCases", path: "Tests/SharedCases", swiftSettings: settings),
+        .testTarget(
+            name: "IndelviElementsTests",
+            dependencies: ["IndelviElements", "SharedCases"],
+            swiftSettings: settings
+        ),
         .testTarget(
             name: "IndelviObservationsTests",
-            dependencies: ["IndelviObservations"],
+            dependencies: ["IndelviElements", "IndelviObservations", "SharedCases"],
             swiftSettings: settings
         ),
     ],
