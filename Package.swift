@@ -21,10 +21,12 @@ let package = Package(
     products: [
         .library(name: "IndelviElements", targets: ["IndelviElements"]),
         .library(name: "IndelviObservations", targets: ["IndelviObservations"]),
+        .library(name: "IndelviSpeech", targets: ["IndelviSpeech"]),
     ],
     targets: [
         .target(name: "IndelviElements", swiftSettings: settings),
         .target(name: "IndelviObservations", dependencies: ["IndelviElements"], swiftSettings: settings),
+        .target(name: "IndelviSpeech", swiftSettings: settings),
         .target(name: "SharedCases", path: "Tests/SharedCases", swiftSettings: settings),
         .testTarget(
             name: "IndelviElementsTests",
@@ -34,6 +36,11 @@ let package = Package(
         .testTarget(
             name: "IndelviObservationsTests",
             dependencies: ["IndelviElements", "IndelviObservations", "SharedCases"],
+            swiftSettings: settings
+        ),
+        .testTarget(
+            name: "IndelviSpeechTests",
+            dependencies: ["IndelviSpeech", "SharedCases"],
             swiftSettings: settings
         ),
     ],

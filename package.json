@@ -1,12 +1,13 @@
 {
   "name": "indelvi-swift-lint",
-  "description": "Checks of Markdown and spelling. The Swift build does not use this file.",
+  "description": "Checks of Markdown, spelling and copied data. The Swift build does not use this file.",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
     "lint": "pnpm run \"/^lint:.*/\"",
     "lint:markdown": "markdownlint-cli2",
+    "lint:speech-sounds": "node eng/speech-sounds.ts --check",
     "lint:spelling": "cspell --no-progress --no-summary --dot .",
     "test-data": "node eng/test-data.ts"
   },

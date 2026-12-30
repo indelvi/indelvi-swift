@@ -13,7 +13,7 @@ Install Xcode 27 or later on a Mac. Then:
 | `swift test` | Compiles the libraries and runs the tests |
 | `swift format --in-place --recursive Package.swift Sources Tests` | Corrects the format of the Swift files |
 | `swift format lint --strict --recursive Package.swift Sources Tests` | Checks the format and style, as CI does |
-| `pnpm install`, then `pnpm lint` | Checks Markdown and spelling. This needs Node.js 26 and [pnpm](https://pnpm.io/installation). |
+| `pnpm install`, then `pnpm lint` | Checks Markdown, spelling and the list of speech sounds. This needs Node.js 26 and [pnpm](https://pnpm.io/installation). |
 
 CI runs these on macOS and also builds the libraries for iOS.
 
@@ -53,6 +53,9 @@ repositories test them. To change a case, change it there first. After it merges
 ```shell
 pnpm test-data ../indelvi-dotnet origin/main
 ```
+
+This also writes `Sources/IndelviSpeech/SpeechList.swift` from `speech-sounds.json`. Do not edit that file by hand. To
+change what is written, change `eng/speech-sounds.ts` and run `node eng/speech-sounds.ts`.
 
 ## Add a library
 

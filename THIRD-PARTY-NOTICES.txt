@@ -1,0 +1,26 @@
+Third-party notices for indelvi-swift
+
+This repository includes material adapted from the work below. The notice lists the files that contain the material, and
+gives the license under which it is used.
+
+================================================================================
+The Unicode Cookbook for Linguists
+https://github.com/unicode-cookbook/cookbook
+
+Library: IndelviSpeech
+
+Files:
+- Sources/IndelviSpeech/SpeechList.swift
+- test-data/indelvi-dotnet/speech-sounds.json
+
+Steven Moran & Michael Cysouw. 2018. The Unicode Cookbook for Linguists: Managing writing
+systems using orthography profiles (Translation and Multilingual Natural Language Processing 10).
+Berlin: Language Science Press. https://langsci-press.org/catalog/book/176
+
+Copyright (c) 2018 Steven Moran and Michael Cysouw
+
+Licensed under the Creative Commons Attribution 4.0 International License:
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: the strict IPA character set and the names of its characters were rewritten as C# constants in indelvi-dotnet,
+and then as JSON and as the cases of a Swift enumeration.

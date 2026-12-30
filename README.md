@@ -6,6 +6,7 @@ Indelvi's open-source Swift libraries for apps on Apple devices. An app uses the
 | --- | --- |
 | [`IndelviElements`](Sources/IndelviElements/IndelviElements.docc/IndelviElements.md) | Identifiers of the words, sentences and checklist items that people observe |
 | [`IndelviObservations`](Sources/IndelviObservations/IndelviObservations.docc/IndelviObservations.md) | Measures of development, and records of what people observe |
+| [`IndelviSpeech`](Sources/IndelviSpeech/IndelviSpeech.docc/IndelviSpeech.md) | Speech sounds in the International Phonetic Alphabet, and the phonemes of English |
 
 The libraries have not reached version 1.0.0, so a new release can change an API. The
 [release notes](https://github.com/indelvi/indelvi-swift/releases) describe each breaking change.
@@ -43,4 +44,5 @@ frames, dates and times.
 ## Contribute
 
 See the [contributor guide](CONTRIBUTING.md) and the [security policy](SECURITY.md). The code has the
-[MIT license](LICENSE).
+[MIT license](LICENSE). `IndelviSpeech` also has material under another license, as the
+[notices](THIRD-PARTY-NOTICES.txt) say.
