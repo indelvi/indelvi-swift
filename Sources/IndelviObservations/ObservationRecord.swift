@@ -1,33 +1,10 @@
 public import Foundation
-public import IndelviElements
 
 /// What someone observed, and when.
 ///
 /// It is the `Observation` of .NET. In Swift, a type with that name breaks the `@Observable` macro in every file that
 /// imports it.
 public struct ObservationRecord: Hashable, Identifiable, Sendable {
-    /// An answer to the question of a measure, and the item that it is about.
-    public enum Answer: Hashable, Sendable {
-        /// Yes or no, about a word.
-        case binaryWord(WordID, Bool)
-        /// How often, about a word.
-        case behaviorFrequencyWord(WordID, BehaviorFrequency)
-        /// How clearly, about a word.
-        case speechClarityWord(WordID, SpeechClarity)
-        /// How completely, about a word.
-        case completenessWord(WordID, Completeness)
-
-        /// The type of the measures that take this answer.
-        public var type: MeasureType {
-            switch self {
-            case .binaryWord: .binaryWord
-            case .behaviorFrequencyWord: .behaviorFrequencyWord
-            case .speechClarityWord: .speechClarityWord
-            case .completenessWord: .completenessWord
-            }
-        }
-    }
-
     /// Tells the observation from the others that have the same source.
     public let id: ObservationID
     /// The measure that the observation answers.
@@ -50,8 +27,8 @@ public struct ObservationRecord: Hashable, Identifiable, Sendable {
     ///   - answer: What someone observed.
     ///   - time: When someone observed it, if that was earlier. The observation then has `now` as its time of recording.
     ///   - now: The current time.
-    /// - Throws: An ``ObservationError`` if the measure takes another type of answer, if `time` is more than a minute after
-    ///   `now`, or if either is before the year 2000.
+    /// - Throws: An ``ObservationError`` if the measure takes another type of answer, if a count or an amount is out of
+    ///   range, if `time` is more than a minute after `now`, or if either is before the year 2000.
     public init(measure: Measure, answer: Answer, time: Date? = nil, now: Date = .now) throws(ObservationError) {
         guard measure.type == answer.type else { throw .wrongMeasure }
         try self.init(
@@ -67,7 +44,8 @@ public struct ObservationRecord: Hashable, Identifiable, Sendable {
     ///
     /// Parts of a millisecond are cut off.
     ///
-    /// - Throws: An ``ObservationError`` if `time` is before the year 2000 or more than a minute after `recorded`.
+    /// - Throws: An ``ObservationError`` if a count or an amount is out of range, or if `time` is before the year 2000 or
+    ///   more than a minute after `recorded`.
     public init(
         id: ObservationID,
         measureID: MeasureID,
@@ -91,6 +69,7 @@ public struct ObservationRecord: Hashable, Identifiable, Sendable {
         _ time: UnixMilliseconds,
         _ recorded: UnixMilliseconds?
     ) throws(ObservationError) {
+        guard let answer = answer.stored else { throw .valueOutOfRange }
         // The start of the year 2000.
         guard time.number >= 946_684_800_000 else { throw .timeOutOfRange }
         // Two clocks can differ, so an observation can seem to come a little after its recording.
@@ -107,6 +86,8 @@ public struct ObservationRecord: Hashable, Identifiable, Sendable {
 public enum ObservationError: Error, Hashable {
     /// The measure takes another type of answer.
     case wrongMeasure
+    /// A count isn't from 0 to 9007199254740991, or an amount isn't from 0 to less than 1000000000000.
+    case valueOutOfRange
     /// A time is before the year 2000 or after the year 9999.
     case timeOutOfRange
     /// The time is more than a minute after the time of recording.
@@ -114,7 +95,7 @@ public enum ObservationError: Error, Hashable {
 }
 
 extension ObservationRecord: Codable {
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey {
         case type = "d"
         case id = "i"
         case time = "t"
@@ -132,21 +113,16 @@ extension ObservationRecord: Codable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let type = try container.decode(MeasureTypeNumber.self, forKey: .type).type
-        let word = try container.decode(WordID.self, forKey: .parameter)
-        let answer: Answer =
-            switch type {
-            case .binaryWord: .binaryWord(word, try container.decode(BinaryCode.self, forKey: .value).value)
-            case .behaviorFrequencyWord:
-                .behaviorFrequencyWord(word, try container.decode(BehaviorFrequency.self, forKey: .value))
-            case .speechClarityWord: .speechClarityWord(word, try container.decode(SpeechClarity.self, forKey: .value))
-            case .completenessWord: .completenessWord(word, try container.decode(Completeness.self, forKey: .value))
-            }
+        let answer = try Answer(type: type, from: container)
         let id = try container.decode(ObservationID.self, forKey: .id)
         let measureID = try container.decode(MeasureID.self, forKey: .measureID)
         let time = try container.decode(UnixMilliseconds.self, forKey: .time)
         let recorded = try container.decodeIfPresent(UnixMilliseconds.self, forKey: .recorded)
         do {
             try self.init(id, measureID, answer, time, recorded)
+        } catch .valueOutOfRange {
+            let problem = "Expected a count or an amount that isn't negative or too large."
+            throw DecodingError.dataCorruptedError(forKey: .value, in: container, debugDescription: problem)
         } catch {
             let problem =
                 "Expected a time from the year 2000 on, and no more than a minute after the time of recording."
@@ -165,42 +141,6 @@ extension ObservationRecord: Codable {
         try container.encode(timeNumber, forKey: .time)
         try container.encodeIfPresent(recordedNumber, forKey: .recorded)
         try container.encode(measureID, forKey: .measureID)
-        switch answer {
-        case .binaryWord(let word, let value):
-            try container.encode(word, forKey: .parameter)
-            try container.encode(BinaryCode(value: value), forKey: .value)
-        case .behaviorFrequencyWord(let word, let value):
-            try container.encode(word, forKey: .parameter)
-            try container.encode(value, forKey: .value)
-        case .speechClarityWord(let word, let value):
-            try container.encode(word, forKey: .parameter)
-            try container.encode(value, forKey: .value)
-        case .completenessWord(let word, let value):
-            try container.encode(word, forKey: .parameter)
-            try container.encode(value, forKey: .value)
-        }
-    }
-}
-
-/// The JSON of a yes or no, which .NET writes as text.
-private struct BinaryCode: Codable {
-    let value: Bool
-
-    init(value: Bool) {
-        self.value = value
-    }
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        switch try container.decode(String.self) {
-        case "0": value = false
-        case "1": value = true
-        default: throw DecodingError.dataCorruptedError(in: container, debugDescription: #"Expected "0" or "1"."#)
-        }
-    }
-
-    func encode(to encoder: any Encoder) throws {
-        var container = encoder.singleValueContainer()
-        try container.encode(value ? "1" : "0")
+        try answer.encode(to: &container)
     }
 }

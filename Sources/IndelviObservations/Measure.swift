@@ -20,10 +20,26 @@ public struct Measure: Hashable, Identifiable, Sendable {
     public let statement: String
     /// The place of the measure when you show several, with the lowest first.
     public let sequence: Int
+    /// The unit of the values as a UCUM code, such as `min`, or `nil` if the measure states none.
+    ///
+    /// Only a count or an amount can have one, at the interval or ratio level.
+    public let unit: String?
+    /// Whether the values add up, as minutes of practice do.
+    ///
+    /// Don't show a total of other values.
+    public let isExtensive: Bool
 
     /// Creates a measure from what you stored about it.
     ///
-    /// It returns `nil` if the name or statement is blank, or if the sequence number isn't from 0 to 4294967295.
+    /// It returns `nil` if .NET would refuse the measure:
+    ///
+    /// - The name or statement is blank.
+    /// - The sequence number isn't from 0 to 4294967295.
+    /// - The level says more than the values do. A count can have any level, an amount any but `absolute`, and the other
+    ///   types only `nominal` or `ordinal`.
+    /// - There is a unit, but the level isn't `interval` or `ratio`, or the unit isn't 1 to 64 ASCII characters without
+    ///   spaces.
+    /// - The values add up, but the level isn't `ratio` or `absolute`.
     public init?(
         id: MeasureID,
         type: MeasureType,
@@ -31,9 +47,10 @@ public struct Measure: Hashable, Identifiable, Sendable {
         level: MeasurementLevel,
         name: String,
         statement: String,
-        sequence: Int = 0
+        sequence: Int = 0,
+        unit: String? = nil,
+        isExtensive: Bool = false
     ) {
-        guard !name.isBlank, !statement.isBlank, UInt32(exactly: sequence) != nil else { return nil }
         self.id = id
         self.type = type
         self.uri = uri
@@ -41,12 +58,16 @@ public struct Measure: Hashable, Identifiable, Sendable {
         self.name = name
         self.statement = statement
         self.sequence = sequence
+        self.unit = unit
+        self.isExtensive = isExtensive
+        guard problem == nil else { return nil }
     }
 }
 
 extension Measure: Decodable {
     private enum CodingKeys: String, CodingKey {
-        case id, type, uri, level, name, statement, sequence, unit, extensive
+        case id, type, uri, level, name, statement, sequence, unit
+        case isExtensive = "extensive"
     }
 
     /// Reads a measure, and throws if .NET would refuse it.
@@ -54,46 +75,45 @@ extension Measure: Decodable {
     /// The error names the property at fault, and does not contain the data.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let type = try container.decode(MeasureTypeNumber.self, forKey: .type).type
+        func refuse(_ key: CodingKeys, _ description: String) -> DecodingError {
+            .dataCorruptedError(forKey: key, in: container, debugDescription: description)
+        }
+        type = try container.decode(MeasureTypeNumber.self, forKey: .type).type
+        id = try container.decode(MeasureID.self, forKey: .id)
+        uri = try container.decode(String.self, forKey: .uri)
         guard let level = MeasurementLevel(json: try container.decode(String.self, forKey: .level)) else {
-            throw Self.problem("Expected a level that the values of the measure support.", .level, container)
+            throw refuse(.level, "Expected the name of a level.")
         }
-        // Only a count or an amount can have these.
-        if container.contains(.unit), try !container.decodeNil(forKey: .unit) {
-            throw Self.problem("A measure of this type has no unit.", .unit, container)
-        }
-        if container.contains(.extensive), try container.decode(Bool.self, forKey: .extensive) {
-            throw Self.problem("The values of a measure of this type don't add up.", .extensive, container)
-        }
-        var sequence = 0
+        self.level = level
+        name = try container.decode(String.self, forKey: .name)
+        statement = try container.decode(String.self, forKey: .statement)
         if container.contains(.sequence) {
             let number = try container.superDecoder(forKey: .sequence).singleValueContainer().wholeNumber()
-            guard let number else { throw Self.problem("Expected a whole number.", .sequence, container) }
+            guard let number else { throw refuse(.sequence, "Expected a whole number.") }
             sequence = number
+        } else {
+            sequence = 0
         }
-        let measure = Self(
-            id: try container.decode(MeasureID.self, forKey: .id),
-            type: type,
-            uri: try container.decode(String.self, forKey: .uri),
-            level: level,
-            name: try container.decode(String.self, forKey: .name),
-            statement: try container.decode(String.self, forKey: .statement),
-            sequence: sequence
-        )
-        guard let measure else {
-            let problem =
-                "Expected a name and a statement that aren't blank, and a sequence number from 0 to 4294967295."
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: problem))
-        }
-        self = measure
+        unit = try container.decodeIfPresent(String.self, forKey: .unit)
+        isExtensive = container.contains(.isExtensive) ? try container.decode(Bool.self, forKey: .isExtensive) : false
+        if let problem { throw refuse(problem.key, problem.description) }
     }
 
-    private static func problem(
-        _ description: String,
-        _ key: CodingKeys,
-        _ container: KeyedDecodingContainer<CodingKeys>
-    ) -> DecodingError {
-        .dataCorruptedError(forKey: key, in: container, debugDescription: description)
+    /// The first rule of .NET that the measure breaks, or `nil` if there is none.
+    private var problem: (key: CodingKeys, description: String)? {
+        if name.isBlank { return (.name, "Expected a name that isn't blank.") }
+        if statement.isBlank { return (.statement, "Expected a statement that isn't blank.") }
+        if UInt32(exactly: sequence) == nil { return (.sequence, "Expected a number from 0 to 4294967295.") }
+        if !type.levels.contains(level) { return (.level, "Expected a level that the values of the measure support.") }
+        if let unit {
+            if !level.hasUnit { return (.unit, "Expected no unit at this level.") }
+            // The printable characters of ASCII, except for the space.
+            if !(1...64).contains(unit.utf8.count) || !unit.utf8.allSatisfy({ (0x21...0x7E).contains($0) }) {
+                return (.unit, "Expected 1 to 64 ASCII characters without spaces.")
+            }
+        }
+        if isExtensive, !level.canAddUp { return (.isExtensive, "Values at this level don't add up.") }
+        return nil
     }
 }
 

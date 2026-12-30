@@ -44,5 +44,5 @@ frames, dates and times.
 ## Contribute
 
 See the [contributor guide](CONTRIBUTING.md) and the [security policy](SECURITY.md). The code has the
-[MIT license](LICENSE). `IndelviSpeech` also has material under another license, as the
-[notices](THIRD-PARTY-NOTICES.txt) say.
+[MIT license](LICENSE). `IndelviSpeech`, which `IndelviObservations` uses, also has material under another license, as
+the [notices](THIRD-PARTY-NOTICES.txt) say.

@@ -1,6 +1,7 @@
 import Foundation
 import IndelviElements
 import IndelviObservations
+import IndelviSpeech
 import Observation
 import SharedCases
 import Testing
@@ -30,11 +31,21 @@ struct ObservationRecordTests {
             #expect(observation.measureID.rawValue == meaning.measure)
             #expect(observation.time == (try date(meaning.time)), "\(shared.name)")
             #expect(observation.recorded == (try meaning.recorded.map(date)), "\(shared.name)")
-            let (word, value) = parts(of: observation.answer)
-            #expect(meaning.parameter == .number(Decimal(word.rawValue)))
-            #expect(meaning.value == value)
-            #expect(try write(observation) == sorted(shared.writes ?? shared.json), "\(shared.name)")
+            #expect(try parts(of: observation.answer) == [meaning.parameter, meaning.value].compactMap(\.self))
+            // .NET keeps a zero at the end of an amount.
+            let json = sorted(shared.writes ?? shared.json).replacing("1.50", with: "1.5")
+            #expect(try write(observation) == json, "\(shared.name)")
+            let list = try PropertyListEncoder().encode(observation)
+            #expect(try PropertyListDecoder().decode(ObservationRecord.self, from: list) == observation)
         }
+    }
+
+    @Test func hasTheTypesOfNET() throws {
+        let types = try ObservationMeaning.cases.filter { $0.reads != nil }.map { shared in
+            let number = try #require(shared.json.firstMatch(of: /"d": ?([0-9]+)/)?.1)
+            return "\(number) \(shared.reads?.type.lowercased() ?? "")"
+        }
+        #expect(Set(types) == Set(MeasureType.allCases.map { "\($0.rawValue) \("\($0)".lowercased())" }))
     }
 
     @Test func refusesWhatNETRefuses() throws {
@@ -59,18 +70,17 @@ struct ObservationRecordTests {
     }
 
     @Test func leavesOutObservationsOfUnknownTypes() throws {
-        let cases = ObservationMeaning.cases.filter { $0.reads != nil }
-        let known = cases.filter { $0.reads?.type.hasSuffix("Word") == true }
-        let json = "[\(cases.map(\.json).joined(separator: ","))]"
+        let known = ObservationMeaning.cases.filter { $0.reads != nil }
+        let unknown = try #require(ObservationMeaning.cases.first { $0.name == "an unknown type" })
+        // A new type can have other properties.
+        let json = "[\(([unknown] + known).map(\.json).joined(separator: ",")),{\"d\":102}]"
         let observations = try JSONDecoder().decode([IfKnown<ObservationRecord>].self, from: Data(json.utf8))
-        #expect(observations.count == cases.count)
+        #expect(observations.count == known.count + 2)
         #expect(observations.compactMap(\.value?.id.rawValue) == known.compactMap(\.reads?.id))
-        #expect(throws: DecodingError.self) { try read(cases.first { $0.reads?.type == "Binary" }?.json ?? "") }
     }
 
     @Test func refusesTheRestOfAListOnlyForAnUnknownType() throws {
-        let start = #"{"d":112,"#
-        for shared in ObservationMeaning.cases where shared.reads == nil && shared.json.hasPrefix(start) {
+        for shared in ObservationMeaning.cases where shared.reads == nil && shared.name != "an unknown type" {
             guard !Self.differences.contains(shared.name) else { continue }
             #expect(throws: DecodingError.self, "\(shared.name)") {
                 try JSONDecoder().decode([IfKnown<ObservationRecord>].self, from: Data("[\(shared.json)]".utf8))
@@ -96,8 +106,6 @@ struct ObservationRecordTests {
         let json = #"{"d":3012,"i":42,"m":203189995833,"p":819665079228,"r":1767346215250,"t":1767259815250,"v":90}"#
         #expect(try write(observation) == json)
         #expect(try read(json) == observation)
-        let list = try PropertyListEncoder().encode(observation)
-        #expect(try PropertyListDecoder().decode(ObservationRecord.self, from: list) == observation)
     }
 
     @Test func recordsAnAnswerNow() throws {
@@ -166,11 +174,11 @@ struct ObservationRecordTests {
     }
 
     @Test func refusesAnAnswerToAnotherTypeOfMeasure() throws {
-        let answers: [ObservationRecord.Answer] = [
-            .binaryWord(Self.word, true), .behaviorFrequencyWord(Self.word, .never),
-            .speechClarityWord(Self.word, .clear), .completenessWord(Self.word, .partial),
-        ]
-        #expect(answers.map(\.type) == MeasureType.allCases)
+        let answers = try MeasureType.allCases.map { type in
+            let start = #"{"d":\#(type.rawValue),"#
+            let shared = ObservationMeaning.cases.first { $0.reads != nil && $0.json.hasPrefix(start) }
+            return try read(try #require(shared).json).answer
+        }
         for type in MeasureType.allCases {
             let measure = try measure(of: type)
             for answer in answers {
@@ -183,6 +191,72 @@ struct ObservationRecordTests {
                 }
             }
         }
+    }
+
+    @Test func recordsACount() throws {
+        let measure = try measure(of: .count)
+        for count in [0, 1, 9_007_199_254_740_991] {
+            #expect(try ObservationRecord(measure: measure, answer: .count(count)).answer == .count(count))
+        }
+        for count in [Int.min, -1, 9_007_199_254_740_992, Int.max] {
+            #expect(throws: ObservationError.valueOutOfRange) {
+                try ObservationRecord(measure: measure, answer: .count(count))
+            }
+        }
+    }
+
+    // .NET stores the same amounts.
+    @Test(arguments: [
+        ("0", "0"), ("0.1", "0.1"), ("1500", "1500"), ("123456789.123456789", "123456789.123456789"),
+        ("0.1234567890123456789012345678", "0.1234567890123456789012345678"),
+        ("0.12345678901234567890123456785", "0.1234567890123456789012345678"),
+        ("0.12345678901234567890123456775", "0.1234567890123456789012345678"),
+        ("0.123456789012345678901234567851", "0.1234567890123456789012345679"),
+        ("7.9228162514264337593543950335", "7.9228162514264337593543950335"),
+        ("7.9228162514264337593543950336", "7.922816251426433759354395034"),
+        ("1.66666666666666666666666666666666666666", "1.6666666666666666666666666667"),
+        ("0.00000000000000000000000000005", "0"), ("-0.00000000000000000000000000001", "0"),
+        ("999999999999.9999999999999999", "999999999999.9999999999999999"),
+        ("999999999999.99999999999999994", "999999999999.9999999999999999"),
+    ])
+    func keepsTheDigitsOfAnAmountThatNETKeeps(_ text: String, _ stored: String) throws {
+        let amount = try #require(Decimal(string: stored))
+        let answer = ObservationRecord.Answer.amount(try #require(Decimal(string: text)))
+        let observation = try ObservationRecord(measure: measure(of: .amount), answer: answer)
+        #expect(observation.answer == .amount(amount))
+        let start = #"{"d":2010,"i":42,"t":1767259815250,"m":100000002010,"v":"#
+        #expect(try read(start + text + "}").answer == .amount(amount))
+        #expect(try write(observation).hasSuffix(#""v":\#(stored)}"#))
+    }
+
+    @Test func refusesAnAmountThatNETRefuses() throws {
+        let texts = [
+            "-0.1", "-0.0000000000000000000000000001", "1000000000000", "999999999999.99999999999999995", "1e40",
+            "12345678901234567890123456789012345678",
+        ]
+        let measure = try measure(of: .amount)
+        for amount in try texts.map({ try #require(Decimal(string: $0)) }) + [.nan, .greatestFiniteMagnitude] {
+            #expect(throws: ObservationError.valueOutOfRange, "\(amount)") {
+                try ObservationRecord(measure: measure, answer: .amount(amount))
+            }
+        }
+        for text in texts + ["1e400", "true", "null"] {
+            let json = #"{"d":2010,"i":42,"t":1767259815250,"m":100000002010,"v":\#(text)}"#
+            let error = #expect(throws: DecodingError.self, "\(text)") { try read(json) }
+            #expect(!String(describing: error).contains(text), "\(text)")
+        }
+    }
+
+    @Test(arguments: [
+        ("v", 2010, "-1", 1_767_259_815_250), ("v", 2010, "true", 1_767_259_815_250),
+        ("v", 2001, "-1", 1_767_259_815_250),
+        ("v", 2001, "1.5", 1_767_259_815_250), ("t", 2001, "1", 0),
+    ])
+    func namesThePropertyAtFault(_ name: String, _ type: Int, _ value: String, _ time: Int) throws {
+        let json = #"{"d":\#(type),"i":42,"t":\#(time),"m":100000002010,"v":\#(value)}"#
+        let error = try #require(throws: DecodingError.self) { try read(json) }
+        guard case .dataCorrupted(let context) = error else { throw error }
+        #expect(context.codingPath.map(\.stringValue) == [name])
     }
 
     @Test func worksInAnObservableClass() throws {
@@ -215,10 +289,12 @@ struct ObservationRecordTests {
         try JSONDecoder().decode(ObservationRecord.self, from: Data(json.utf8))
     }
 
+    /// Writes an observation, with an escape for each character that .NET escapes.
     private func write(_ observation: ObservationRecord) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        return String(decoding: try encoder.encode(observation), as: UTF8.self)
+        let json = String(decoding: try encoder.encode(observation), as: UTF8.self)
+        return json.unicodeScalars.map { $0.isASCII ? "\($0)" : String(format: "\\u%04X", $0.value) }.joined()
     }
 
     /// Sorts the properties of an observation in compact JSON, whose values have no commas.
@@ -231,12 +307,17 @@ struct ObservationRecordTests {
         return Date(timeIntervalSince1970: (date.timeIntervalSince1970 * 1000).rounded() / 1000)
     }
 
-    private func parts(of answer: ObservationRecord.Answer) -> (WordID, Scalar) {
-        switch answer {
-        case .binaryWord(let word, let value): (word, .flag(value))
-        case .behaviorFrequencyWord(let word, let value): (word, .text("\(value)".capitalized))
-        case .speechClarityWord(let word, let value): (word, .text("\(value)".capitalized))
-        case .completenessWord(let word, let value): (word, .text("\(value)".capitalized))
+    /// The item and the value of an answer, as the shared cases have them.
+    private func parts(of answer: ObservationRecord.Answer) throws -> [Scalar] {
+        let content = try #require(Mirror(reflecting: answer).children.first?.value)
+        let tuple = Mirror(reflecting: content)
+        return try (tuple.displayStyle == .tuple ? tuple.children.map(\.value) : [content]).map { part in
+            switch part {
+            case let flag as Bool: .flag(flag)
+            case let sound as SpeechSound: .text("\(sound)")
+            case is BehaviorFrequency, is SpeechClarity, is Completeness: .text("\(part)".capitalized)
+            default: .number(try #require(Decimal(string: "\(part)")))
+            }
         }
     }
 }
