@@ -4,9 +4,12 @@
 //
 // Without a commit, it copies the files as they are in the checkout, and records no commit. Use that only to try a
 // change that isn't merged there yet.
+//
+// It then writes the Swift list of speech sounds again.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { writeSpeechList } from './speech-sounds.ts'
 
 const target = join(import.meta.dirname, '../test-data/indelvi-dotnet')
 const manifest = join(target, 'source.json')
@@ -27,6 +30,7 @@ for (const path of source.files) {
     commit === null ? readFileSync(join(checkout, path)) : git('show', `${commit}:${path}`),
   )
 }
+writeSpeechList()
 source.commit = commit
 writeFileSync(manifest, `${JSON.stringify(source, null, 2)}\n`)
 console.log(`Copied ${source.files.length} files from ${commit ?? 'the working tree'}.`)

@@ -30,14 +30,15 @@ identifier, and never commit a secret.
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It has the commands and the rules for code.
 
 - **Check your work:** run `swift test`, then `swift format lint --strict --recursive Package.swift Sources Tests`. Run
-  `pnpm lint` if you changed a Markdown or YAML file.
+  `pnpm lint` if you changed any other file.
 - **Platforms:** the libraries support Apple platforms only. You can compile and test them in the `swift` container on
   another system, but only CI on macOS shows that they work.
 - **Public API:** give each public declaration a documentation comment. Import a module with `public import` only if the
   public API uses its types.
 - **Same behavior as the services:** a type here has the same values and the same JSON as in
   [indelvi-dotnet](https://github.com/indelvi/indelvi-dotnet). Never give a missing or unknown value a meaning, such as
-  the lowest rating. Test it with data from there, in `test-data/`. Do not edit those files here.
+  the lowest rating. Test it with data from there, in `test-data/`. Do not edit those files here, or
+  `Sources/IndelviSpeech/SpeechList.swift`, which a script writes from them.
 - **Dependencies:** a library has none but the libraries of
   [axiotypic-swift](https://github.com/axiotypic/axiotypic-swift) unless a maintainer agrees.
 - **Releases:** never create, move or delete a version tag. The tag is the release, and the release workflow makes it.

@@ -49,6 +49,50 @@ package struct MeasureMeaning: Decodable, Sendable {
     package static let cases = shared("measures.json", as: File<Self>.self).cases
 }
 
+/// The symbols, speech sounds and phonemes of .NET.
+package struct SpeechList: Decodable, Sendable {
+    package struct Symbol: Decodable, Sendable {
+        package let symbol: String
+        package let name: String
+        /// The kind of the symbol, or `nil` if .NET gives it none.
+        package let kind: String?
+    }
+
+    package struct Sound: Decodable, Sendable {
+        package let sound: String
+        package let type: String
+    }
+
+    package struct Phoneme: Decodable, Sendable {
+        package let language: String
+        package let abstraction: String
+        package let type: String
+        package let allophones: [String]
+    }
+
+    package let symbols: [Symbol]
+    package let sounds: [Sound]
+    package let phonemes: [Phoneme]
+
+    package static let all = shared("speech-sounds.json", as: SpeechList.self)
+}
+
+/// Text, and the speech sound that .NET reads from it.
+package struct SpeechReading: Decodable, Sendable {
+    package let name: String
+    package let text: String
+    /// The text of the sound, or `nil` if .NET refuses it.
+    package let sound: String?
+    /// The type of the sound, or `nil` if it has none.
+    package let type: String?
+
+    package static let cases = shared("speech-sound-readings.json", as: ReadingFile.self).cases
+}
+
+private struct ReadingFile: Decodable {
+    let cases: [SpeechReading]
+}
+
 package enum Scalar: Decodable, Hashable, Sendable {
     case flag(Bool)
     case number(Decimal)

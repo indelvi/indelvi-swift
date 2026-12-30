@@ -9,6 +9,7 @@ ignorePaths:
   - .git
   # Written by a tool
   - pnpm-lock.yaml
+  - Sources/IndelviSpeech/SpeechList.swift
   - test-data
   # Copied from axiotypic/standards
   - .agents
@@ -25,10 +26,12 @@ overrides:
       - /<!-- BEGIN [\s\S]*<!-- END /g
 words:
   - axiotypic
+  - cysouw
   - docc
   - endswith
   - frankbuckley
   - indelvi
   - nonsending
+  - postalveolar
   - swiftpm
   - xcuserdata

@@ -1,9 +1,11 @@
 {
   "repository": "indelvi/indelvi-dotnet",
-  "commit": "f8cd14a874c8dfe13e584c3cea0e31a8dde21cd3fd1b2c1904d4c9e197b2e684",
+  "commit": "ceca3ce42df7346d81aa2638808dc5a34ef801bc33c0d4debb072b8a3ea4a0b8",
   "files": [
     "elements/test/Indelvi.Elements.Observations.Tests/SharedCases/identifiers.json",
     "elements/test/Indelvi.Elements.Observations.Tests/SharedCases/measures.json",
-    "elements/test/Indelvi.Elements.Observations.Tests/SharedCases/observations.json"
+    "elements/test/Indelvi.Elements.Observations.Tests/SharedCases/observations.json",
+    "speech/test/Indelvi.Speech.Tests/SharedCases/speech-sounds.json",
+    "speech/test/Indelvi.Speech.Tests/SharedCases/speech-sound-readings.json"
   ]
 }
