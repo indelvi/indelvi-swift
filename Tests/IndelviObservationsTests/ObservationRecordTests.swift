@@ -294,7 +294,11 @@ struct ObservationRecordTests {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let json = String(decoding: try encoder.encode(observation), as: UTF8.self)
-        return json.unicodeScalars.map { $0.isASCII ? "\($0)" : String(format: "\\u%04X", $0.value) }.joined()
+        return json.unicodeScalars.map { character in
+            guard !character.isASCII else { return "\(character)" }
+            let digits = String(character.value, radix: 16, uppercase: true)
+            return #"\u"# + String(repeating: "0", count: 4 - digits.count) + digits
+        }.joined()
     }
 
     /// Sorts the properties of an observation in compact JSON, whose values have no commas.
