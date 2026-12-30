@@ -56,7 +56,8 @@ A maintainer runs the [release workflow](https://github.com/indelvi/indelvi-swif
 `main` with the new version. It runs every check, then creates the tag and the GitHub release.
 
 Swift packages have no feed. Swift Package Manager takes a version from its Git tag, and remembers the commit. So never
-create, move or delete a version tag by hand. If a release is wrong, fix it in a new one.
+create, move or delete a version tag by hand. If a release is wrong, fix it in a new one. A rule on GitHub refuses a
+version tag for a commit that has not passed the release workflow.
 
 Every library shares the version, which follows [Semantic Versioning](https://semver.org). Before 1.0.0, a breaking change
 or a feature raises the second number, and a fix raises the third.
