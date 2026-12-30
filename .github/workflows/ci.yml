@@ -36,7 +36,8 @@ jobs:
 
   ios:
     runs-on: xcode-27
-    timeout-minutes: 20
+    # Most of the time goes on starting the simulators, and it varies.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,8 +65,9 @@ jobs:
             }] | max_by(.version)'
           devices=$(xcrun simctl list devices available --json | jq --exit-status "$newest")
           jq --raw-output '"iOS \(.version | join(".")): \(.phone.name), \(.pad.name)"' <<< "$devices"
-          xcodebuild test -quiet -scheme "$SCHEME" -derivedDataPath "$RUNNER_TEMP/ios" \
-            -resultBundlePath "$RUNNER_TEMP/ios.xcresult" \
+          # After a failure, Xcode spends five minutes on diagnostics of the whole system unless told not to.
+          xcodebuild test -quiet -collect-test-diagnostics never -scheme "$SCHEME" \
+            -derivedDataPath "$RUNNER_TEMP/ios" -resultBundlePath "$RUNNER_TEMP/ios.xcresult" \
             -destination "id=$(jq --raw-output .phone.udid <<< "$devices")" \
             -destination "id=$(jq --raw-output .pad.udid <<< "$devices")"
 
