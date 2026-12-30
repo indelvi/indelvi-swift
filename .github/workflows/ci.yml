@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  apple:
+  macos:
     # macOS 27 with Xcode 27
     runs-on: xcode-27
     timeout-minutes: 20
@@ -34,12 +34,47 @@ jobs:
       - run: swift test
       - run: swift build --configuration release
 
-      - name: Build for iOS
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the scheme
         run: |
           # A package with several libraries has a scheme for all of them, whose name ends in -Package.
           first='.workspace.schemes | map(select(endswith("-Package"))) + . | first'
           scheme=$(xcodebuild -list -json | jq --exit-status --raw-output "$first")
-          xcodebuild build -quiet -scheme "$scheme" -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/ios"
+          echo "SCHEME=$scheme" >> "$GITHUB_ENV"
+
+      - name: Build for a device
+        run: |
+          xcodebuild build -quiet -scheme "$SCHEME" -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/ios"
+
+      - name: Test on an iPhone and an iPad simulator
+        id: test
+        run: |
+          # The newest iOS that has both. A name is not enough, because some versions have only a few devices.
+          newest='[.devices | to_entries[] | select(.key | contains(".iOS-")) | {
+              version: [.key | scan("[0-9]+") | tonumber],
+              phone: first(.value[] | select(.name | startswith("iPhone"))),
+              pad: first(.value[] | select(.name | startswith("iPad")))
+            }] | max_by(.version)'
+          devices=$(xcrun simctl list devices available --json | jq --exit-status "$newest")
+          jq --raw-output '"iOS \(.version | join(".")): \(.phone.name), \(.pad.name)"' <<< "$devices"
+          xcodebuild test -quiet -scheme "$SCHEME" -derivedDataPath "$RUNNER_TEMP/ios" \
+            -resultBundlePath "$RUNNER_TEMP/ios.xcresult" \
+            -destination "id=$(jq --raw-output .phone.udid <<< "$devices")" \
+            -destination "id=$(jq --raw-output .pad.udid <<< "$devices")"
+
+      - name: Check that both ran the tests
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        run: |
+          summary=$(xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/ios.xcresult")
+          jq '{result, devicesAndConfigurations, testFailures}' <<< "$summary"
+          jq --exit-status '[.devicesAndConfigurations[].passedTests > 0] == [true, true]' <<< "$summary"
 
   lint:
     runs-on: ubuntu-26.04-arm
@@ -71,7 +106,7 @@ jobs:
 
   # The one check that a pull request needs, so that the jobs above can change without a change to the ruleset.
   ci-required:
-    needs: [apple, lint, standards]
+    needs: [macos, ios, lint, standards]
     if: always()
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 5
