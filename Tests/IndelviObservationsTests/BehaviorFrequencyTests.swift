@@ -18,7 +18,17 @@ struct BehaviorFrequencyTests {
         }
     }
 
-    @Test(arguments: ["[null]", #"["10"]"#, "[10.5]", "[true]"])
+    @Test func readsAndWritesPropertyLists() throws {
+        let data = try PropertyListEncoder().encode(BehaviorFrequency.allCases)
+        #expect(try PropertyListDecoder().decode([BehaviorFrequency].self, from: data) == BehaviorFrequency.allCases)
+        #expect(throws: DecodingError.self) {
+            try PropertyListDecoder().decode([BehaviorFrequency].self, from: PropertyListEncoder().encode([10.5]))
+        }
+    }
+
+    @Test(arguments: [
+        "[null]", #"["10"]"#, "[10.5]", "[true]", "[10.0000000000000001]", "[9.9999999999999999999]", "[1e-400]",
+    ])
     func refusesOtherJSON(_ json: String) {
         #expect(throws: DecodingError.self) { try read(json) }
     }
