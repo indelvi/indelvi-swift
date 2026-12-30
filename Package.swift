@@ -1,0 +1,33 @@
+// swift-tools-version: 6.2
+
+import PackageDescription
+
+// Every target uses these.
+let settings: [SwiftSetting] = [
+    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("ImmutableWeakCaptures"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .enableUpcomingFeature("InternalImportsByDefault"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .strictMemorySafety(),
+    // SwiftPM ignores this where another package depends on this one.
+    .treatAllWarnings(as: .error),
+]
+
+let package = Package(
+    name: "indelvi-swift",
+    platforms: [.iOS(.v26), .macOS(.v26)],
+    products: [
+        .library(name: "IndelviObservations", targets: ["IndelviObservations"])
+    ],
+    targets: [
+        .target(name: "IndelviObservations", swiftSettings: settings),
+        .testTarget(
+            name: "IndelviObservationsTests",
+            dependencies: ["IndelviObservations"],
+            swiftSettings: settings
+        ),
+    ],
+    swiftLanguageModes: [.v6]
+)

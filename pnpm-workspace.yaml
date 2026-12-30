@@ -1,0 +1,5 @@
+# A bad release is usually withdrawn within a day.
+minimumReleaseAge: 1440
+
+# Install scripts run only for the packages named here.
+allowBuilds: {}
