@@ -45,6 +45,8 @@ package struct MeasureMeaning: Decodable, Sendable {
     package let name: String
     package let statement: String
     package let sequence: Int
+    package let unit: String?
+    package let extensive: Bool
 
     package static let cases = shared("measures.json", as: File<Self>.self).cases
 }

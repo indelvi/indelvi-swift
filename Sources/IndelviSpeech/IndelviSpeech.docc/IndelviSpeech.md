@@ -56,5 +56,5 @@ that lead to it, and here those are sounds. If they can say something about a pe
 ## Include the notice
 
 The symbols and their names are adapted from *The Unicode Cookbook for Linguists*, under CC BY 4.0. If you share an app
-that uses this library, include the
+that uses this library or `IndelviObservations`, include the
 [notice](https://github.com/indelvi/indelvi-swift/blob/main/THIRD-PARTY-NOTICES.txt) with its other notices.

@@ -3,43 +3,79 @@ import IndelviObservations
 import SharedCases
 import Testing
 
-/// The number of each type that .NET has without a word, and the type about a word that has the same rules.
-private let twins: [(number: Int, name: String, word: MeasureType)] = [
-    (101, "Binary", .binaryWord),
-    (1001, "BehaviorFrequency", .behaviorFrequencyWord),
-    (3001, "SpeechClarity", .speechClarityWord),
-    (4001, "Completeness", .completenessWord),
-]
-
 struct MeasureTests {
+    /// .NET refuses these and Swift doesn't, because `JSONDecoder` hides a repeated property and the order of properties.
+    private static let differences: Set = [
+        "the type twice", "the identifier twice", "the URI twice", "the level twice", "the name twice",
+        "the statement twice", "the unit twice", "the type last",
+    ]
+
     @Test(arguments: MeasureType.allCases)
-    func readsTheSharedCases(_ type: MeasureType) throws {
+    func readsWhatNETAccepts(_ type: MeasureType) throws {
         let cases = MeasureMeaning.cases.filter { $0.reads?.type.lowercased() == "\(type)".lowercased() }
         try #require(!cases.isEmpty)
         for shared in cases {
-            try expect(shared.json, means: try #require(shared.reads), as: type)
+            let meaning = try #require(shared.reads)
+            let measure = try read(shared.json)
+            #expect(measure.type == type)
+            #expect(measure.id.rawValue == meaning.id)
+            #expect(measure.uri == meaning.uri)
+            #expect(measure.level.rawValue == meaning.level, "\(shared.name)")
+            #expect(measure.name == meaning.name)
+            #expect(measure.statement == meaning.statement)
+            #expect(measure.sequence == meaning.sequence, "\(shared.name)")
+            #expect(measure.unit == meaning.unit, "\(shared.name)")
+            #expect(measure.isExtensive == meaning.extensive, "\(shared.name)")
         }
     }
 
-    /// The rules of a measure depend on its values, and not on what it is about.
-    @Test func appliesTheRulesOfTheTypesWithoutAWord() throws {
-        var accepted = 0
-        var refused = 0
-        for (number, _, word) in twins {
-            let start = #"{"type":\#(number),"#
-            for shared in MeasureMeaning.cases where shared.json.hasPrefix(start) {
-                let json = #"{"type":\#(word.rawValue),"# + shared.json.dropFirst(start.count)
-                if let meaning = shared.reads {
-                    try expect(json, means: meaning, as: word)
-                    accepted += 1
-                } else {
-                    refuse(json, "\(shared.name)")
-                    refused += 1
-                }
+    @Test func refusesWhatNETRefuses() throws {
+        let cases = MeasureMeaning.cases.filter { $0.reads == nil && !Self.differences.contains($0.name) }
+        try #require(cases.count > 25)
+        for shared in cases {
+            refuse(shared.json, "\(shared.name)")
+        }
+    }
+
+    @Test func readsSomeJSONThatNETRefuses() throws {
+        let cases = MeasureMeaning.cases.filter { Self.differences.contains($0.name) }
+        #expect(cases.count == Self.differences.count)
+        for shared in cases {
+            #expect(shared.reads == nil)
+            #expect(throws: Never.self, "\(shared.name)") { try read(shared.json) }
+        }
+    }
+
+    // .NET gives the results that the next three tests expect.
+    @Test func hasNoLevelThatSaysMoreThanItsValues() throws {
+        let measure = try read(json(adding: #""sequence":10"#))
+        for type in MeasureType.allCases {
+            let count = [MeasureType.count: 5, .amount: 4][type] ?? 2
+            for (index, level) in MeasurementLevel.allCases.enumerated() {
+                let copy = copy(of: measure, type: type, level: level)
+                #expect((copy != nil) == (index < count), "\(type) at the \(level) level")
             }
         }
-        #expect(accepted >= 9)
-        #expect(refused >= 2)
+    }
+
+    @Test func hasAUnitOrATotalOnlyAtSomeLevels() throws {
+        let measure = try read(json(adding: #""sequence":10"#))
+        for level in MeasurementLevel.allCases {
+            let unit = copy(of: measure, type: .count, level: level, unit: "min")
+            #expect(unit?.unit == ([.interval, .ratio].contains(level) ? "min" : nil), "\(level)")
+            let total = copy(of: measure, type: .count, level: level, isExtensive: true)
+            #expect(total?.isExtensive == ([.ratio, .absolute].contains(level) ? true : nil), "\(level)")
+        }
+    }
+
+    @Test func hasAUnitOfASCIICharacters() throws {
+        let measure = try read(json(adding: #""sequence":10"#))
+        for unit in ["min", "!", "~", "m/s2", "[degF]", String(repeating: "a", count: 64)] {
+            #expect(copy(of: measure, type: .amount, level: .ratio, unit: unit)?.unit == unit)
+        }
+        for unit in ["", " ", "min ", "\n", "\u{7F}", "\u{B5}m", String(repeating: "a", count: 65)] {
+            #expect(copy(of: measure, type: .amount, level: .ratio, unit: unit) == nil, "\(unit)")
+        }
     }
 
     // .NET gives the same results for these.
@@ -77,60 +113,73 @@ struct MeasureTests {
         refuse(json(changing: name, to: value), "\(name): \(value)")
     }
 
-    @Test func readsARetiredLevelThatNoSharedCaseHas() throws {
-        #expect(try read(json(changing: "level", to: #""cyclic_ratio""#)).level == .nominal)
+    @Test(arguments: [
+        ("level", #""scalar""#), ("level", #""ratio""#), ("name", #""""#), ("statement", #"" ""#), ("sequence", "-1"),
+        ("sequence", "1.5"), ("unit", #""min""#), ("extensive", "true"),
+    ])
+    func namesThePropertyAtFault(_ name: String, _ value: String) throws {
+        let isOptional = ["sequence", "unit", "extensive"].contains(name)
+        let json = isOptional ? json(adding: #""\#(name)":\#(value)"#) : json(changing: name, to: value)
+        let error = try #require(throws: DecodingError.self) { try read(json) }
+        guard case .dataCorrupted(let context) = error else { throw error }
+        #expect(context.codingPath.map(\.stringValue) == [name])
     }
 
     @Test func createsAMeasureFromItsParts() throws {
         let measure = try read(json(adding: #""sequence":10"#))
-        func copy(name: String = measure.name, statement: String = measure.statement, sequence: Int = 10) -> Measure? {
-            Measure(
-                id: measure.id,
-                type: measure.type,
-                uri: measure.uri,
-                level: measure.level,
-                name: name,
-                statement: statement,
-                sequence: sequence
-            )
-        }
-        #expect(copy() == measure)
-        #expect(copy(name: "") == nil)
-        #expect(copy(statement: " \n") == nil)
-        #expect(copy(sequence: -1) == nil)
-        #expect(copy(sequence: 4_294_967_296) == nil)
+        #expect(copy(of: measure) == measure)
+        #expect(copy(of: measure, name: "") == nil)
+        #expect(copy(of: measure, statement: " \n") == nil)
+        #expect(copy(of: measure, sequence: -1) == nil)
+        #expect(copy(of: measure, sequence: 4_294_967_296) == nil)
     }
 
     @Test func leavesOutMeasuresOfUnknownTypes() throws {
-        let cases = MeasureMeaning.cases.filter { $0.reads != nil }
-        let known = cases.filter { $0.reads?.type.hasSuffix("Word") == true }
-        let json = "[\(cases.map(\.json).joined(separator: ","))]"
+        let known = MeasureMeaning.cases.filter { $0.reads != nil }
+        let unknown = try #require(MeasureMeaning.cases.first { $0.name == "an unknown type" })
+        // A new type can have other properties.
+        let json = "[\(([unknown] + known).map(\.json).joined(separator: ",")),{\"type\":102}]"
         let measures = try JSONDecoder().decode([IfKnown<Measure>].self, from: Data(json.utf8))
-        #expect(measures.count == cases.count)
+        #expect(measures.count == known.count + 2)
         #expect(measures.compactMap(\.value?.id.rawValue) == known.compactMap(\.reads?.id))
         #expect(throws: DecodingError.self) {
             try JSONDecoder().decode(IfKnown<Measure>.self, from: Data(self.json(changing: "id", to: "1").utf8))
         }
     }
 
+    private func copy(
+        of measure: Measure,
+        type: MeasureType = .binaryWord,
+        level: MeasurementLevel = .nominal,
+        name: String = "Says the word",
+        statement: String = "The learner says the word.",
+        sequence: Int = 10,
+        unit: String? = nil,
+        isExtensive: Bool = false
+    ) -> Measure? {
+        Measure(
+            id: measure.id,
+            type: type,
+            uri: measure.uri,
+            level: level,
+            name: name,
+            statement: statement,
+            sequence: sequence,
+            unit: unit,
+            isExtensive: isExtensive
+        )
+    }
+
     private func read(_ json: String) throws -> Measure {
         try JSONDecoder().decode(Measure.self, from: Data(json.utf8))
     }
 
-    private func expect(_ json: String, means meaning: MeasureMeaning, as type: MeasureType) throws {
-        let measure = try read(json)
-        #expect(measure.type == type)
-        #expect(measure.id.rawValue == meaning.id)
-        #expect(measure.uri == meaning.uri)
-        #expect(measure.level.rawValue == meaning.level)
-        #expect(measure.name == meaning.name)
-        #expect(measure.statement == meaning.statement)
-        #expect(measure.sequence == meaning.sequence)
-    }
-
     private func refuse(_ json: String, _ comment: Comment) {
         let error = #expect(throws: DecodingError.self, comment) { try read(json) }
-        #expect(!String(describing: error).contains("says the word"), comment)
+        let text = String(describing: error)
+        for part in ["the learner", "The learner", "Reading time", "example.org"] {
+            #expect(!text.contains(part), comment)
+        }
     }
 
     private func json(adding properties: String) -> String {

@@ -25,7 +25,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "IndelviElements", swiftSettings: settings),
-        .target(name: "IndelviObservations", dependencies: ["IndelviElements"], swiftSettings: settings),
+        .target(
+            name: "IndelviObservations",
+            dependencies: ["IndelviElements", "IndelviSpeech"],
+            swiftSettings: settings
+        ),
         .target(name: "IndelviSpeech", swiftSettings: settings),
         .target(name: "SharedCases", path: "Tests/SharedCases", swiftSettings: settings),
         .testTarget(
@@ -35,7 +39,7 @@ let package = Package(
         ),
         .testTarget(
             name: "IndelviObservationsTests",
-            dependencies: ["IndelviElements", "IndelviObservations", "SharedCases"],
+            dependencies: ["IndelviElements", "IndelviObservations", "IndelviSpeech", "SharedCases"],
             swiftSettings: settings
         ),
         .testTarget(
