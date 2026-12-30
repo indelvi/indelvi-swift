@@ -3,3 +3,7 @@ minimumReleaseAge: 1440
 
 # Install scripts run only for the packages named here.
 allowBuilds: {}
+
+# Remove once the math extension of the Markdown linter accepts KaTeX 0.18.2 or later, which has a security fix.
+overrides:
+  'micromark-extension-math@3.1.0>katex': 0.19.4
