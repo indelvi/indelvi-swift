@@ -1,3 +1,5 @@
+// The format and style of every Swift file. Pass --strict to "swift format lint", so that a broken rule fails.
+// Where docs/agents/synced.json lists this file, it is a copy. Change it at the source, not in place.
 {
   "version": 1,
   "lineLength": 120,

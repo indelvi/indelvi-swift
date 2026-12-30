@@ -1,4 +1,4 @@
-<!-- Copied from axiotypic/standards standards/shared/docs/triage-labels.md at v0.1.0. Change it there; the check-agent-standards action fails on local edits. If docs/agents/guides/triage-labels.md exists, read it too: it adds to this guide and wins where it is more specific. -->
+<!-- Copied from axiotypic/standards standards/shared/docs/triage-labels.md at v0.2.0. Change it there; the check-agent-standards action fails on local edits. If docs/agents/guides/triage-labels.md exists, read it too: it adds to this guide and wins where it is more specific. -->
 
 # Triage labels
 

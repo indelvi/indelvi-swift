@@ -67,7 +67,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: axiotypic/standards/actions/check-agent-standards@3f1b2969070363dc945d8b1f026085556b6c848f2231988c32a0fb71d44d9fc2 # v0.1.0
+      - uses: axiotypic/standards/actions/check-agent-standards@7ce4a3e19a25c8d7721ac9e60cdfd46629d2c89ef5ca9acba56bee1f0408d578 # v0.2.0
 
   # The one check that a pull request needs, so that the jobs above can change without a change to the ruleset.
   ci-required:

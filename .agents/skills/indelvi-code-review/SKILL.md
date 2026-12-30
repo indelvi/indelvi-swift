@@ -3,7 +3,7 @@ name: indelvi-code-review
 description: Review a local change or a GitHub pull request in this repository, including its effect on running services, its contracts and its deployment handoff. Use when asked to review a change or a PR.
 ---
 
-<!-- Copied from axiotypic/standards standards/shared/skills/code-review/SKILL.md at v0.1.0. Change it there; the check-agent-standards action fails on local edits. -->
+<!-- Copied from axiotypic/standards standards/shared/skills/code-review/SKILL.md at v0.2.0. Change it there; the check-agent-standards action fails on local edits. -->
 
 # Review a change
 
