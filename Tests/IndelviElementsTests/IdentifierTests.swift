@@ -1,5 +1,6 @@
 import Foundation
 import IndelviElements
+import SharedCases
 import Testing
 
 typealias Identifier = Codable & CodingKeyRepresentable & CustomStringConvertible & Hashable & RawRepresentable<Int>
@@ -40,20 +41,22 @@ struct IdentifierTests {
 
     @Test(arguments: IdentifierKind.allCases)
     func readsAndWritesWhatNETAccepts(_ kind: IdentifierKind) throws {
-        let cases = ObservationCase.all.filter { $0.reads?.type.hasSuffix(kind.observationSuffix) == true }
+        let cases = ObservationMeaning.cases.filter { $0.reads?.type.hasSuffix(kind.observationSuffix) == true }
         try #require(!cases.isEmpty)
         for shared in cases {
             guard case .number(let number) = shared.reads?.parameter else {
                 Issue.record("\(shared.name) has no identifier")
                 continue
             }
-            try expect(shared.json, has: number, as: kind.type)
+            try expect(shared.json, has: NSDecimalNumber(decimal: number).intValue, as: kind.type)
         }
     }
 
     @Test(arguments: IdentifierKind.allCases)
     func refusesWhatNETRefuses(_ kind: IdentifierKind) throws {
-        let cases = ObservationCase.all.filter { $0.reads == nil && $0.name.contains("\(kind.rawValue) identifier") }
+        let cases = ObservationMeaning.cases.filter {
+            $0.reads == nil && $0.name.contains("\(kind.rawValue) identifier")
+        }
         try #require(cases.count >= 4)
         for shared in cases {
             refuse(shared.json, as: kind.type)

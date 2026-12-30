@@ -1,8 +1,9 @@
 {
   "repository": "indelvi/indelvi-dotnet",
-  "commit": "888e3199d6651837d3709abffde9a549111c0830e6f70071b186ea8419048672",
+  "commit": "f8cd14a874c8dfe13e584c3cea0e31a8dde21cd3fd1b2c1904d4c9e197b2e684",
   "files": [
     "elements/test/Indelvi.Elements.Observations.Tests/SharedCases/identifiers.json",
+    "elements/test/Indelvi.Elements.Observations.Tests/SharedCases/measures.json",
     "elements/test/Indelvi.Elements.Observations.Tests/SharedCases/observations.json"
   ]
 }
