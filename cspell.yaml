@@ -9,6 +9,7 @@ ignorePaths:
   - .git
   # Written by a tool
   - pnpm-lock.yaml
+  - test-data
   # Copied from axiotypic/standards
   - .agents
   - .claude

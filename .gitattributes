@@ -1,2 +1,4 @@
 * text=auto eol=lf
 pnpm-lock.yaml linguist-generated
+# Compared byte for byte
+test-data/** -text

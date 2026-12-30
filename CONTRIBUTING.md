@@ -45,6 +45,15 @@ docker run --rm -v "${PWD}:/src" -w /src swift:6.4 swift test --scratch-path /tm
 `docs/agents`, the skills and some files at the root are copies from
 [axiotypic/standards](https://github.com/axiotypic/standards), which a check in CI protects. Change them there.
 
+## Test data from .NET
+
+`test-data/indelvi-dotnet` holds files from indelvi-dotnet, and `source.json` names them and the commit. Both
+repositories test them. To change a case, change it there first. After it merges, copy the files from a clone:
+
+```shell
+pnpm test-data ../indelvi-dotnet origin/main
+```
+
 ## Add a library
 
 1. Add a target, a test target and a product to `Package.swift`. Start the names with `Indelvi`.
