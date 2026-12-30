@@ -3,7 +3,7 @@ name: indelvi-resolve-issue
 description: Verify a reported issue in this repository, implement a focused fix, validate it and prepare a draft PR. Use when asked to resolve or work on a GitHub issue.
 ---
 
-<!-- Copied from axiotypic/standards standards/shared/skills/resolve-issue/SKILL.md at v0.1.0. Change it there; the check-agent-standards action fails on local edits. -->
+<!-- Copied from axiotypic/standards standards/shared/skills/resolve-issue/SKILL.md at v0.2.0. Change it there; the check-agent-standards action fails on local edits. -->
 
 # Resolve an issue
 

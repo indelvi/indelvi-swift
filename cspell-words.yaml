@@ -17,8 +17,11 @@ words:
   - dacpac
   - dacpacs
   - Dapr
+  - gradlew
   - Initializable
   - katex
+  - kotlinx
+  - ktlint
   - LASTEXITCODE
   - macios
   - Mailpit

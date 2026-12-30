@@ -2,11 +2,15 @@
   "skillPrefix": "indelvi-",
   "tiers": {
     "shared": {
+      "guides": [
+        "docs/agents/swift.md"
+      ],
       "files": [
         ".editorconfig",
         ".github/ISSUE_TEMPLATE/",
         ".github/pull_request_template.md",
         ".markdownlint-base.yaml",
+        ".swift-format",
         "cspell-words.yaml"
       ]
     }

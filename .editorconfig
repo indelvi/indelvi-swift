@@ -51,9 +51,17 @@ indent_size = 2
 [*.{css,scss,sass}]
 indent_size = 2
 
-# Javascript,Typescript
-[*.{js,cjs,mjs,ts}]
+# JavaScript and TypeScript
+[*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}]
 indent_size = 2
+
+# Swift
+[*.swift]
+indent_size = 4
+
+# Kotlin
+[*.{kt,kts}]
+indent_size = 4
 
 # JSON files
 [*.json]

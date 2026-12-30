@@ -3,7 +3,7 @@ name: indelvi-create-issue
 description: Create a GitHub issue in this repository, following the shared conventions and the repository's own issue steps. Use when asked to file an issue, bug or task.
 ---
 
-<!-- Copied from axiotypic/standards standards/shared/skills/create-issue/SKILL.md at v0.1.0. Change it there; the check-agent-standards action fails on local edits. -->
+<!-- Copied from axiotypic/standards standards/shared/skills/create-issue/SKILL.md at v0.2.0. Change it there; the check-agent-standards action fails on local edits. -->
 
 # Create an issue
 

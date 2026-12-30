@@ -1,6 +1,6 @@
 # Agent instructions
 
-<!-- BEGIN axiotypic/standards agents:shared v0.1.0 -->
+<!-- BEGIN axiotypic/standards agents:shared v0.2.0 -->
 ## Shared conventions
 
 Edit this synced block at its [source](https://github.com/axiotypic/standards/tree/main/standards/shared).
