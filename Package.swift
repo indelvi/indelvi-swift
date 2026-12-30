@@ -19,10 +19,13 @@ let package = Package(
     name: "indelvi-swift",
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
-        .library(name: "IndelviObservations", targets: ["IndelviObservations"])
+        .library(name: "IndelviElements", targets: ["IndelviElements"]),
+        .library(name: "IndelviObservations", targets: ["IndelviObservations"]),
     ],
     targets: [
-        .target(name: "IndelviObservations", swiftSettings: settings),
+        .target(name: "IndelviElements", swiftSettings: settings),
+        .target(name: "IndelviObservations", dependencies: ["IndelviElements"], swiftSettings: settings),
+        .testTarget(name: "IndelviElementsTests", dependencies: ["IndelviElements"], swiftSettings: settings),
         .testTarget(
             name: "IndelviObservationsTests",
             dependencies: ["IndelviObservations"],

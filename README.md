@@ -4,6 +4,7 @@ Indelvi's open-source Swift libraries for apps on Apple devices. An app uses the
 
 | Library | What it does |
 | --- | --- |
+| [`IndelviElements`](Sources/IndelviElements/IndelviElements.docc/IndelviElements.md) | Identifiers of the words, sentences and checklist items that people observe |
 | [`IndelviObservations`](Sources/IndelviObservations/IndelviObservations.docc/IndelviObservations.md) | Types for the values that people record when they observe development |
 
 The libraries have not reached version 1.0.0, so a new release can change an API. The

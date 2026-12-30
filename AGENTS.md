@@ -37,7 +37,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It has the commands and the rules
   public API uses its types.
 - **Same behavior as the services:** a type here has the same values and the same JSON as in
   [indelvi-dotnet](https://github.com/indelvi/indelvi-dotnet). Never give a missing or unknown value a meaning, such as
-  the lowest rating.
+  the lowest rating. Test it with data from there, in `test-data/`. Do not edit those files here.
 - **Dependencies:** a library has none but the libraries of
   [axiotypic-swift](https://github.com/axiotypic/axiotypic-swift) unless a maintainer agrees.
 - **Releases:** never create, move or delete a version tag. The tag is the release, and the release workflow makes it.
