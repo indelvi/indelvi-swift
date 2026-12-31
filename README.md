@@ -28,8 +28,7 @@ targets: [
 ]
 ```
 
-Use `.upToNextMinor`, or **Up to Next Minor Version** in Xcode, because a release such as 0.2.0 can break your code. Until
-version 0.1.0 is released, use `branch: "main"` instead.
+Use `.upToNextMinor`, or **Up to Next Minor Version** in Xcode, because a release such as 0.2.0 can break your code.
 
 All libraries share one version. Only the latest release is supported.
 
