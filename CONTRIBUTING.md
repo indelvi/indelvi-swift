@@ -15,7 +15,8 @@ Install Xcode 27 or later on a Mac. Then:
 | `swift format lint --strict --recursive Package.swift Sources Tests` | Checks the format and style, as CI does |
 | `pnpm install`, then `pnpm lint` | Checks Markdown, spelling and the list of speech sounds. This needs Node.js 26 and [pnpm](https://pnpm.io/installation). |
 
-CI runs these on macOS and also builds the libraries for iOS.
+CI runs these on macOS. It also builds the libraries for iOS, and runs the tests on an iPhone and an iPad simulator. To
+use a simulator yourself, open the package in Xcode, choose the simulator and select **Product > Test**.
 
 On Windows or Linux, you can compile and test in a container. This finds most mistakes, but the Foundation there is not
 the one on Apple devices, so wait for CI too:

@@ -34,5 +34,12 @@ words:
   - nonsending
   - postalveolar
   - significand
+  - simctl
+  - startswith
   - swiftpm
+  - tonumber
+  - udid
+  - xcresult
+  - xcresulttool
+  - xcrun
   - xcuserdata
