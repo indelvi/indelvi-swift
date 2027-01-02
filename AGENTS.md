@@ -47,5 +47,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It has the commands and the rules
 - **Spelling:** use US English. Add a correct word to `cspell.yaml` rather than reword to avoid it.
 - **Commits and pull requests:** use Conventional Commits, `type(scope): description`, with the library as the scope.
   Open pull requests as drafts.
-- **AI authorship:** disclose it in pull requests and issues, never in files. Do not put a link to an AI session in a
-  commit message, pull request or issue.
+- **AI authorship:** disclose it in pull requests and issues, never in files. Keep authorship credit.
+  Before committing or posting on GitHub, remove AI session links, IDs and session trailers, including
+  `Claude-Session`. Check pull requests, issues, comments, reviews, replies and quoted text.
